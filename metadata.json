@@ -1,0 +1,6 @@
+{
+  "name": "Hải Đăng Đêm Xám",
+  "description": "Game phiêu lưu giải đố đồ họa pixel cổ điển với cốt truyện trinh thám ly kỳ qua 4 chương tại ngọn hải đăng bỏ hoang năm 1987.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

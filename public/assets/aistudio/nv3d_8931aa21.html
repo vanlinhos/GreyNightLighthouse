@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Studio Tham Chiếu 3D v2 — Nhân Vật Minh (Hải Đăng Đêm Xám)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #1b1e23;
+            color: #e6ebf2;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #viewport {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+
+        /* Blender-style Top Header */
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 42px;
+            background: rgba(24, 27, 32, 0.92);
+            border-bottom: 1px solid #303640;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            z-index: 20;
+            backdrop-filter: blur(8px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .badge {
+            background: #23494e;
+            color: #8fe3e8;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid #386e75;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* Left Panel: Shading & Cameras */
+        .panel {
+            position: fixed;
+            top: 54px;
+            background: rgba(26, 30, 36, 0.9);
+            border: 1px solid #343b46;
+            border-radius: 8px;
+            padding: 12px;
+            z-index: 15;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .panel-left {
+            left: 12px;
+            width: 235px;
+        }
+
+        .panel-right {
+            right: 12px;
+            width: 255px;
+            max-height: calc(100vh - 110px);
+            overflow-y: auto;
+        }
+
+        h3 {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #93a1b5;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #2e3540;
+        }
+
+        .section {
+            margin-bottom: 14px;
+        }
+
+        .section:last-child {
+            margin-bottom: 0;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .btn-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 5px;
+        }
+
+        button {
+            background: #2a313c;
+            color: #dce3ee;
+            border: 1px solid #3d4654;
+            border-radius: 5px;
+            padding: 6px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        button:hover {
+            background: #36404f;
+            border-color: #556478;
+        }
+
+        button.active {
+            background: #2d6a73;
+            border-color: #58b4c0;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        button.primary {
+            background: #c98a2c;
+            border-color: #e6ab4f;
+            color: #17130d;
+            font-weight: 700;
+            padding: 6px 12px;
+        }
+
+        button.primary:hover {
+            background: #dda03e;
+        }
+
+        /* Layer Toggles */
+        .layer-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            border-radius: 5px;
+            background: #232830;
+            margin-bottom: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .layer-item:hover {
+            background: #2b323d;
+            border-color: #3d4654;
+        }
+
+        .layer-item label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .layer-item input {
+            accent-color: #4eb8c4;
+            cursor: pointer;
+        }
+
+        .layer-tag {
+            font-size: 10px;
+            color: #8c9ab0;
+        }
+
+        /* Slider */
+        .slider-row {
+            margin-top: 8px;
+            font-size: 12px;
+        }
+
+        .slider-row div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            color: #aeb9c9;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #e09f3e;
+        }
+
+        /* Inspector Card */
+        .inspector {
+            background: #20252d;
+            border: 1px solid #36404e;
+            border-radius: 6px;
+            padding: 9px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #c7d2e0;
+        }
+
+        .inspector strong {
+            color: #f0be67;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        /* Bottom Status Bar */
+        .statusbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 28px;
+            background: rgba(21, 24, 29, 0.92);
+            border-top: 1px solid #2e343e;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            font-size: 11px;
+            color: #95a3b8;
+            z-index: 20;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <div class="brand">
+            <span>Hải Đăng Đêm Xám 3D — Nhân Vật Minh (v2 Giải Phẫu + Trang Phục)</span>
+            <span class="badge">Tỷ lệ chuẩn 1.72m</span>
+        </div>
+        <div class="top-actions">
+            <button id="btnAutoSpin">Tự xoay: Tắt</button>
+            <button id="btnResetCam">Đặt lại góc nhìn</button>
+            <button id="btnExportGLB" class="primary">Xuất file .GLB cho Blender</button>
+        </div>
+    </div>
+
+    <!-- Left Panel -->
+    <div class="panel panel-left">
+        <div class="section">
+            <h3>Chế độ hiển thị (Viewport)</h3>
+            <div class="btn-grid-3">
+                <button id="modePBR" class="active">PBR Màu</button>
+                <button id="modeClay">Đất sét</button>
+                <button id="modeWire">Khung lưới</button>
+            </div>
+            <div class="slider-row">
+                <div><span>Ánh sáng đèn bão</span><span id="lanternVal">100%</span></div>
+                <input type="range" id="lanternSlider" min="0" max="200" value="100" />
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Góc nhìn tham chiếu</h3>
+            <div class="btn-grid">
+                <button data-cam="front">Chính diện</button>
+                <button data-cam="threeQuarter" class="active">Góc 3/4</button>
+                <button data-cam="sideRight">Hông phải (Đèn)</button>
+                <button data-cam="sideLeft">Hông trái (Túi)</button>
+                <button data-cam="back">Mặt lưng</button>
+                <button data-cam="face">Cận mặt & Mũ</button>
+                <button data-cam="lantern">Cận đèn bão</button>
+                <button data-cam="boots">Cận ủng & Vạt áo</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Trợ cụ dựng Blender</h3>
+            <div class="layer-item">
+                <label><input type="checkbox" id="toggleGrid" checked /> Lưới trục Blender (X/Y/Z)</label>
+            </div>
+            <div class="layer-item">
+                <label><input type="checkbox" id="toggleRuler" checked /> Thước đo chiều cao 1.72m</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="panel panel-right">
+        <div class="section">
+            <h3>Bóc tách lớp (Giải phẫu → Đồ)</h3>
+            <div class="layer-item">
+                <label><input type="checkbox" data-layer="anatomy" checked /> 1. Khung cơ thể giải phẫu</label>
+            </div>
+            <div class="layer-item">
+                <label><input type="checkbox" data-layer="innerwear" checked /> 2. Áo sơ mi & Quần tối màu</label>
+            </div>
+            <div class="layer-item">
+                <label><input type="checkbox" data-layer="coat" checked /> 3. Áo măng-tô & Thắt lưng</label>
+            </div>
+            <div class="layer-item">
+                <label><input type="checkbox" data-layer="headgear" checked /> 4. Tóc & Mũ nồi bê-rê</label>
+            </div>
+            <div class="layer-item">
+                <label><input type="checkbox" data-layer="satchel" checked /> 5. Túi da đeo chéo & Sổ tay</label>
+            </div>
+            <div class="layer-item">
+                <label><input type="checkbox" data-layer="lantern" checked /> 6. Đèn bão đồng thau</label>
+            </div>
+            <div class="layer-item">
+                <label><input type="checkbox" data-layer="boots" checked /> 7. Ủng cao su đi mưa</label>
+            </div>
+            <div class="btn-grid" style="margin-top: 8px;">
+                <button id="btnOnlyAnatomy">Chỉ xem giải phẫu</button>
+                <button id="btnShowAll">Hiện đủ trang phục</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Thông số bộ phận (Nhấn lên nhân vật)</h3>
+            <div class="inspector" id="inspectorBox">
+                <strong>Mẹo sử dụng</strong>
+                Nhấp vào bất kỳ bộ phận nào (mặt, mũ, cổ áo, túi da, đèn bão, ủng...) để xem kích thước thực tế và gợi ý
+                dựng hình trong Blender.
+            </div>
+        </div>
+    </div>
+
+    <div class="statusbar">
+        <span>Chuột trái: Xoay 360° • Cuộn chuột: Thu phóng • Chuột phải: Di chuyển góc nhìn (Pan)</span>
+        <span id="polyStats">Đang tải hình học...</span>
+    </div>
+
+    <canvas id="viewport"></canvas>
+
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+        // ==================== SCENE & RENDERER ====================
+        const canvas = document.getElementById('viewport');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x23272e);
+        scene.fog = new THREE.FogExp2(0x23272e, 0.055);
+
+        const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 50);
+        camera.position.set(0.65, 1.18, 2.75);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(0, 0.94, 0);
+        controls.minDistance = 0.45;
+        controls.maxDistance = 6.5;
+
+        // ==================== LIGHTING (BLENDER STUDIO + STORM MOOD) ====================
+        const hemiLight = new THREE.HemisphereLight(0xbcd6ef, 0x2f2c28, 0.85);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xfff4e6, 1.75);
+        keyLight.position.set(2.4, 3.8, 2.8);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.near = 0.5;
+        keyLight.shadow.camera.far = 12;
+        keyLight.shadow.camera.left = -1.8;
+        keyLight.shadow.camera.right = 1.8;
+        keyLight.shadow.camera.top = 2.4;
+        keyLight.shadow.camera.bottom = -0.5;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x6daeff, 1.25);
+        rimLight.position.set(-2.5, 2.4, -2.5);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.DirectionalLight(0x9bb2c9, 0.55);
+        fillLight.position.set(-2.2, 1.2, 2.0);
+        scene.add(fillLight);
+
+        // ==================== BLENDER GRID & RULER ====================
+        const helpersGroup = new THREE.Group();
+        scene.add(helpersGroup);
+
+        const gridHelper = new THREE.GridHelper(10, 20, 0x454e5c, 0x313742);
+        helpersGroup.add(gridHelper);
+
+        const groundGeo = new THREE.PlaneGeometry(14, 14);
+        const groundMat = new THREE.ShadowMaterial({ opacity: 0.38 });
+        const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+        groundMesh.rotation.x = -Math.PI / 2;
+        groundMesh.receiveShadow = true;
+        helpersGroup.add(groundMesh);
+
+        // Axis Lines like Blender
+        const axisX = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-5, 0.002, 0), new THREE.Vector3(5, 0.002, 0)]),
+            new THREE.LineBasicMaterial({ color: 0xa6464e })
+        );
+        const axisZ = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.002, -5), new THREE.Vector3(0, 0.002, 5)]),
+            new THREE.LineBasicMaterial({ color: 0x4b9454 })
+        );
+        helpersGroup.add(axisX, axisZ);
+
+        // Height Ruler (1.72m)
+        const rulerGroup = new THREE.Group();
+        const rulerPost = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.004, 0.004, 1.75, 8),
+            new THREE.MeshBasicMaterial({ color: 0x67778c })
+        );
+        rulerPost.position.set(0.68, 0.875, 0);
+        rulerGroup.add(rulerPost);
+
+        [0.0, 0.4, 0.88, 1.40, 1.72].forEach((h) => {
+            const tick = new THREE.Mesh(
+                new THREE.BoxGeometry(0.08, 0.004, 0.004),
+                new THREE.MeshBasicMaterial({ color: h === 1.72 ? 0xe6ab4f : 0x67778c })
+            );
+            tick.position.set(0.64, h, 0);
+            rulerGroup.add(tick);
+        });
+        scene.add(rulerGroup);
+
+        // ==================== PROCEDURAL PBR TEXTURES ====================
+        function makeFabricTexture(baseHex, stainHex, hasBottomMud = false) {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Subtle woven fabric grain
+            for (let i = 0; i < 16000; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const a = Math.random() * 0.07;
+                ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`;
+                ctx.fillRect(x, y, 2, 2);
+            }
+
+            // Weathered patches / damp creases
+            for (let i = 0; i < 45; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const r = 18 + Math.random() * 50;
+                const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+                g.addColorStop(0, stainHex);
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            }
+
+            if (hasBottomMud) {
+                const grad = ctx.createLinearGradient(0, 512, 0, 310);
+                grad.addColorStop(0, 'rgba(66, 52, 36, 0.72)');
+                grad.addColorStop(0.45, 'rgba(66, 52, 36, 0.25)');
+                grad.addColorStop(1, 'rgba(66, 52, 36, 0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 300, 512, 212);
+
+                for (let i = 0; i < 240; i++) {
+                    const x = Math.random() * 512;
+                    const y = 370 + Math.random() * 142;
+                    const r = 1.5 + Math.random() * 5;
+                    ctx.fillStyle = `rgba(74, 58, 40, ${0.25 + Math.random() * 0.45})`;
+                    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function makeLeatherTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#4f3321';
+            ctx.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 65; i++) {
+                const x = Math.random() * 512, y = Math.random() * 512, r = 20 + Math.random() * 65;
+                const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+                g.addColorStop(0, Math.random() > 0.5 ? 'rgba(115, 76, 46, 0.28)' : 'rgba(26, 15, 9, 0.32)');
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            }
+            // Scratches
+            ctx.strokeStyle = 'rgba(148, 108, 72, 0.22)';
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < 35; i++) {
+                const x = Math.random() * 512, y = Math.random() * 512;
+                ctx.beginPath(); ctx.moveTo(x, y);
+                ctx.lineTo(x + (Math.random() - 0.5) * 40, y + (Math.random() - 0.5) * 40);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function makeFaceTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#d8a581';
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Subtle warm cheeks & ambient shadows
+            const addGlow = (x, y, r, color) => {
+                const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+                g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            };
+            addGlow(256, 290, 95, 'rgba(195, 128, 92, 0.22)');
+            addGlow(256, 365, 60, 'rgba(120, 75, 52, 0.16)');
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        // ==================== MATERIALS ====================
+        const texCoat = makeFabricTexture('#2c5c61', 'rgba(20, 42, 46, 0.22)', true);
+        const texBoots = makeFabricTexture('#213638', 'rgba(10, 18, 20, 0.25)', true);
+        const texCap = makeFabricTexture('#3b3f42', 'rgba(18, 20, 22, 0.26)', false);
+        const texLeather = makeLeatherTexture();
+        const texFace = makeFaceTexture();
+
+        const mats = {
+            skin: new THREE.MeshStandardMaterial({ map: texFace, roughness: 0.58, metalness: 0.02 }),
+            anatomyBody: new THREE.MeshStandardMaterial({ color: 0xc89a7a, roughness: 0.62, metalness: 0.02 }),
+            hair: new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.55 }),
+            eyeWhite: new THREE.MeshStandardMaterial({ color: 0xebe8e1, roughness: 0.2 }),
+            iris: new THREE.MeshStandardMaterial({ color: 0x261b14, roughness: 0.12 }),
+            lips: new THREE.MeshStandardMaterial({ color: 0xb6775e, roughness: 0.5 }),
+            cap: new THREE.MeshStandardMaterial({ map: texCap, roughness: 0.86 }),
+            shirt: new THREE.MeshStandardMaterial({ color: 0xdbd7cd, roughness: 0.8 }),
+            trousers: new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.85 }),
+            coat: new THREE.MeshStandardMaterial({ map: texCoat, roughness: 0.72, side: THREE.DoubleSide }),
+            coatDark: new THREE.MeshStandardMaterial({ color: 0x21484d, roughness: 0.78 }),
+            leather: new THREE.MeshStandardMaterial({ map: texLeather, roughness: 0.58 }),
+            paper: new THREE.MeshStandardMaterial({ color: 0xdfd8c5, roughness: 0.9 }),
+            notebookCover: new THREE.MeshStandardMaterial({ color: 0x212429, roughness: 0.75 }),
+            boots: new THREE.MeshStandardMaterial({ map: texBoots, roughness: 0.45, metalness: 0.06 }),
+            sole: new THREE.MeshStandardMaterial({ color: 0x2c241d, roughness: 0.92 }),
+            brass: new THREE.MeshStandardMaterial({ color: 0xa68142, roughness: 0.34, metalness: 0.86 }),
+            lanternGlass: new THREE.MeshStandardMaterial({
+                color: 0xffe4a0, emissive: 0xffb338, emissiveIntensity: 2.8,
+                roughness: 0.15, transparent: true, opacity: 0.94
+            })
+        };
+
+        const clayMat = new THREE.MeshStandardMaterial({ color: 0xb5bcc4, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide });
+        const wireMat = new THREE.MeshBasicMaterial({ color: 0x7cd3df, wireframe: true });
+
+        // ==================== CUSTOM SCULPTED LOFT GEOMETRY HELPER ====================
+        // Tạo khối hữu cơ mượt theo các lát cắt ngang (giống kỹ thuật Loft / Subdivision trong Blender)
+        function createLoft(sections, radialSegs = 28, capBottom = true, capTop = true) {
+            const positions = [];
+            const uvs = [];
+            const indices = [];
+            const stride = radialSegs + 1;
+
+            for (let i = 0; i < sections.length; i++) {
+                const s = sections[i];
+                const v = i / (sections.length - 1);
+                const cx = s.cx || 0;
+                const cz = s.cz || 0;
+                const fSq = s.frontSquash ?? 1;
+                const bSq = s.backSquash ?? 1;
+
+                for (let j = 0; j <= radialSegs; j++) {
+                    const u = j / radialSegs;
+                    const theta = u * Math.PI * 2;
+                    const cosT = Math.cos(theta);
+                    const sinT = Math.sin(theta);
+
+                    const x = cx + cosT * s.rx;
+                    const z = cz + sinT * s.rz * (sinT >= 0 ? fSq : bSq);
+                    positions.push(x, s.y, z);
+                    uvs.push(u, 1 - v);
+                }
+            }
+
+            for (let i = 0; i < sections.length - 1; i++) {
+                for (let j = 0; j < radialSegs; j++) {
+                    const a = i * stride + j;
+                    const b = (i + 1) * stride + j;
+                    const c = (i + 1) * stride + (j + 1);
+                    const d = i * stride + (j + 1);
+                    indices.push(a, b, c, a, c, d);
+                }
+            }
+
+            if (capBottom) {
+                const s0 = sections[0];
+                const centerIdx = positions.length / 3;
+                positions.push(s0.cx || 0, s0.y, s0.cz || 0);
+                uvs.push(0.5, 1);
+                for (let j = 0; j < radialSegs; j++) {
+                    indices.push(centerIdx, j + 1, j);
+                }
+            }
+
+            if (capTop) {
+                const sN = sections[sections.length - 1];
+                const base = (sections.length - 1) * stride;
+                const centerIdx = positions.length / 3;
+                positions.push(sN.cx || 0, sN.y, sN.cz || 0);
+                uvs.push(0.5, 0);
+                for (let j = 0; j < radialSegs; j++) {
+                    indices.push(centerIdx, base + j, base + j + 1);
+                }
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            geo.setIndex(indices);
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        // Tạo dải dây đeo dẹt bám theo đường cong 3D
+        function createFlatStrap(points, width = 0.036, thickness = 0.008, segs = 48) {
+            const curve = new THREE.CatmullRomCurve3(points);
+            const pts = curve.getPoints(segs);
+            const frames = curve.computeFrenetFrames(segs, false);
+            const positions = [];
+            const uvs = [];
+            const indices = [];
+
+            const hw = width / 2;
+            const ht = thickness / 2;
+
+            for (let i = 0; i <= segs; i++) {
+                const p = pts[i];
+                const N = frames.normals[i];
+                const B = frames.binormals[i];
+                const corners = [
+                    p.clone().addScaledVector(B, -hw).addScaledVector(N, -ht),
+                    p.clone().addScaledVector(B, hw).addScaledVector(N, -ht),
+                    p.clone().addScaledVector(B, hw).addScaledVector(N, ht),
+                    p.clone().addScaledVector(B, -hw).addScaledVector(N, ht)
+                ];
+                corners.forEach((c, k) => {
+                    positions.push(c.x, c.y, c.z);
+                    uvs.push(k / 4, i / segs);
+                });
+            }
+            for (let i = 0; i < segs; i++) {
+                const a = i * 4, b = (i + 1) * 4;
+                for (let k = 0; k < 4; k++) {
+                    const kn = (k + 1) % 4;
+                    indices.push(a + k, b + k, b + kn, a + k, b + kn, a + kn);
+                }
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            geo.setIndex(indices);
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        // ==================== CHARACTER ROOT & LAYERS ====================
+        const characterRoot = new THREE.Group();
+        characterRoot.name = 'Minh_HaiDangDemXam_v2';
+        scene.add(characterRoot);
+
+        const layers = {
+            anatomy: new THREE.Group(),
+            innerwear: new THREE.Group(),
+            coat: new THREE.Group(),
+            headgear: new THREE.Group(),
+            satchel: new THREE.Group(),
+            lantern: new THREE.Group(),
+            boots: new THREE.Group()
+        };
+        Object.entries(layers).forEach(([k, g]) => {
+            g.name = 'Layer_' + k;
+            characterRoot.add(g);
+        });
+
+        const interactiveMeshes = [];
+        function registerMesh(mesh, title, desc, layerKey) {
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.userData.originalMat = mesh.material;
+            mesh.userData.info = { title, desc };
+            interactiveMeshes.push(mesh);
+            layers[layerKey].add(mesh);
+            return mesh;
+        }
+
+        // =========================================================================
+        // LAYER 1: KHUNG CƠ THỂ GIẢI PHẪU (ANATOMICAL BASE MESH - CHUẨN 1.72M)
+        // =========================================================================
+        // 1A. Thân giải phẫu (Pelvis -> Waist -> Ribcage -> Shoulders -> Neck)
+        const torsoGeo = createLoft([
+            { y: 0.84, rx: 0.145, rz: 0.105, cz: -0.005 },
+            { y: 0.92, rx: 0.158, rz: 0.115, cz: 0.000 },
+            { y: 1.03, rx: 0.142, rz: 0.102, cz: 0.005 },
+            { y: 1.15, rx: 0.165, rz: 0.118, cz: 0.010, frontSquash: 1.08 },
+            { y: 1.28, rx: 0.195, rz: 0.118, cz: 0.008, frontSquash: 1.10 },
+            { y: 1.36, rx: 0.175, rz: 0.098, cz: 0.000 },
+            { y: 1.40, rx: 0.068, rz: 0.068, cz: 0.000 },
+            { y: 1.47, rx: 0.056, rz: 0.058, cz: 0.004 }
+        ], 32);
+        registerMesh(
+            new THREE.Mesh(torsoGeo, mats.anatomyBody),
+            'Thân trên & Cổ giải phẫu',
+            'Cao vai 1.36m, ngang vai ~0.41m. Trong Blender: dựng từ Cylinder 16 cạnh, Extrude theo từng nhóm cơ (hông → eo → lồng ngực → cầu vai) rồi thêm Subdivision Surface cấp 2.',
+            'anatomy'
+        );
+
+        // 1B. Đầu & Khuôn mặt điêu khắc (Head, Jaw, Nose, Eyes, Eyebrows, Lips, Ears)
+        const headGroup = new THREE.Group();
+        const headGeo = createLoft([
+            { y: 1.445, rx: 0.036, rz: 0.040, cz: 0.042 }, // Cằm
+            { y: 1.475, rx: 0.068, rz: 0.078, cz: 0.022, frontSquash: 1.12 }, // Hàm dưới
+            { y: 1.525, rx: 0.084, rz: 0.098, cz: 0.012, frontSquash: 1.08 }, // Gò má
+            { y: 1.575, rx: 0.088, rz: 0.106, cz: 0.005 }, // Hốc mắt & Thái dương
+            { y: 1.625, rx: 0.089, rz: 0.108, cz: -0.004 }, // Trán
+            { y: 1.665, rx: 0.072, rz: 0.088, cz: -0.008 }, // Đỉnh sọ
+            { y: 1.685, rx: 0.035, rz: 0.045, cz: -0.008 }
+        ], 32);
+        const headMesh = new THREE.Mesh(headGeo, mats.skin);
+        registerMesh(
+            headMesh,
+            'Đầu & Khuôn mặt Minh (Á Đông, ~24 tuổi)',
+            'Tỷ lệ đầu ~23cm (chiếm ~1/7.5 chiều cao). Gợi ý Blender: Sculpt từ Sphere với Dyntopo, xác định đường chân mày, sống mũi thẳng, xương gò má vừa phải rồi Retopology theo vòng mắt/miệng.',
+            'anatomy'
+        );
+
+        // Mũi
+        const noseGeo = createLoft([
+            { y: 1.524, rx: 0.016, rz: 0.018, cz: 0.112 },
+            { y: 1.535, rx: 0.013, rz: 0.020, cz: 0.116 },
+            { y: 1.568, rx: 0.009, rz: 0.011, cz: 0.106 }
+        ], 14);
+        registerMesh(new THREE.Mesh(noseGeo, mats.skin), 'Sống mũi', 'Dựng mũi nổi rõ để tạo bóng đổ đẹp dưới ánh sáng đèn bão.', 'anatomy');
+
+        // Mắt, Lông mày, Tai
+        [-1, 1].forEach((side) => {
+            const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.013, 16, 12), mats.eyeWhite);
+            eyeW.position.set(side * 0.032, 1.562, 0.095);
+            eyeW.scale.set(1.15, 0.72, 0.7);
+            registerMesh(eyeW, 'Mắt', 'Đặt nhãn cầu riêng biệt nằm trong hốc mắt để dễ gắn Rig đảo mắt.', 'anatomy');
+
+            const iris = new THREE.Mesh(new THREE.SphereGeometry(0.007, 14, 12), mats.iris);
+            iris.position.set(side * 0.032, 1.562, 0.103);
+            iris.scale.set(1, 1, 0.5);
+            registerMesh(iris, 'Đồng tử', 'Đồng tử nâu đen đặc trưng nhân vật Minh.', 'anatomy');
+
+            // Chân mày
+            const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.0042, 0.028, 6, 10), mats.hair);
+            brow.position.set(side * 0.033, 1.582, 0.102);
+            brow.rotation.set(0, side * -0.18, Math.PI / 2 - side * 0.12);
+            registerMesh(brow, 'Chân mày', 'Dáng mày rậm, hơi chau thể hiện nét tập trung phá án.', 'anatomy');
+
+            // Tai
+            const ear = new THREE.Mesh(new THREE.SphereGeometry(0.019, 14, 12), mats.skin);
+            ear.position.set(side * 0.088, 1.545, -0.002);
+            ear.scale.set(0.42, 1.15, 0.75);
+            ear.rotation.y = side * -0.25;
+            registerMesh(ear, 'Tai', 'Nằm giữa đường chân mày và chân mũi.', 'anatomy');
+        });
+
+        // Môi
+        const lipUpper = new THREE.Mesh(new THREE.CapsuleGeometry(0.0045, 0.026, 6, 10), mats.lips);
+        lipUpper.position.set(0, 1.500, 0.102);
+        lipUpper.rotation.z = Math.PI / 2;
+        registerMesh(lipUpper, 'Môi trên', 'Biểu cảm điềm tĩnh, nghiêm nghị.', 'anatomy');
+
+        const lipLower = new THREE.Mesh(new THREE.CapsuleGeometry(0.005, 0.022, 6, 10), mats.lips);
+        lipLower.position.set(0, 1.492, 0.101);
+        lipLower.rotation.z = Math.PI / 2;
+        registerMesh(lipLower, 'Môi dưới', 'Dựng đường miệng khép gọn dễ làm Blendshape nói chuyện.', 'anatomy');
+
+        // 1C. Hai chân giải phẫu (đùi -> gối -> bắp chân -> bàn chân)
+        [-1, 1].forEach((side) => {
+            const legX = side * 0.105;
+            const legGeo = createLoft([
+                { y: 0.08, rx: 0.042, rz: 0.046, cx: legX, cz: 0.00 },
+                { y: 0.28, rx: 0.056, rz: 0.062, cx: legX, cz: -0.008 }, // Bắp chân
+                { y: 0.48, rx: 0.052, rz: 0.054, cx: legX, cz: 0.004 },  // Đầu gối
+                { y: 0.72, rx: 0.078, rz: 0.082, cx: legX, cz: 0.002 },  // Đùi trên
+                { y: 0.87, rx: 0.082, rz: 0.086, cx: legX * 0.85, cz: 0.000 }
+            ], 22);
+            registerMesh(
+                new THREE.Mesh(legGeo, mats.anatomyBody),
+                side < 0 ? 'Chân phải giải phẫu' : 'Chân trái giải phẫu',
+                'Khớp gối ở độ cao ~0.48m. Khi gắn quần và ủng, phần chân bên trong giúp kiểm soát tránh xuyên lưới (clipping).',
+                'anatomy'
+            );
+        });
+
+        // 1D. Tay giải phẫu + Bàn tay có ngón (Đúng dáng mẫu: Tay phải (-X) vươn cầm đèn, Tay trái (+X) thả lỏng)
+        function buildHand(isRight) {
+            const hand = new THREE.Group();
+            const palm = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.075, 0.028), mats.skin);
+            palm.geometry = new THREE.SphereGeometry(0.042, 16, 14);
+            palm.scale.set(0.85, 1.05, 0.48);
+            hand.add(palm);
+
+            const curl = isRight ? 1.15 : 0.22; // Tay phải nắm chặt quai đèn bão
+            for (let f = 0; f < 4; f++) {
+                const fx = (f - 1.5) * 0.0165;
+                const len = (f === 1 || f === 2) ? 0.052 : 0.043;
+                const finger = new THREE.Group();
+                finger.position.set(fx, -0.036, 0.002);
+                finger.rotation.x = curl;
+
+                const seg1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.0068, len * 0.55, 5, 8), mats.skin);
+                seg1.position.y = -len * 0.28;
+                finger.add(seg1);
+
+                const seg2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.0058, len * 0.45, 5, 8), mats.skin);
+                seg2.position.set(0, -len * 0.65, isRight ? 0.015 : 0.004);
+                seg2.rotation.x = isRight ? 1.1 : 0.25;
+                finger.add(seg2);
+                hand.add(finger);
+            }
+
+            // Ngón cái
+            const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.035, 6, 8), mats.skin);
+            thumb.position.set(isRight ? 0.034 : -0.034, -0.012, 0.016);
+            thumb.rotation.set(isRight ? 0.8 : 0.2, 0, isRight ? -0.55 : 0.55);
+            hand.add(thumb);
+
+            hand.traverse((child) => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    child.userData.originalMat = child.material;
+                    child.userData.info = {
+                        title: isRight ? 'Bàn tay phải (Nắm quai đèn)' : 'Bàn tay trái (Thả tự nhiên)',
+                        desc: isRight
+                            ? 'Ngón tay uốn cong ôm sát thanh đồng quai đèn bão. Khi Rig, đặt 1 xương Socket ở lòng bàn tay để gắn vũ khí/đèn.'
+                            : 'Ngón tay hơi khum nhẹ tự nhiên cạnh túi da đeo chéo.'
+                    };
+                    interactiveMeshes.push(child);
+                }
+            });
+            return hand;
+        }
+
+        // Tay phải giải phẫu (vươn ra -X, hơi đưa ra trước +Z cầm đèn)
+        const rArmCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.185, 1.32, 0.00),
+            new THREE.Vector3(-0.31, 1.15, 0.04),
+            new THREE.Vector3(-0.42, 1.01, 0.12)
+        ]);
+        const rArmMesh = new THREE.Mesh(new THREE.TubeGeometry(rArmCurve, 20, 0.044, 16, false), mats.anatomyBody);
+        registerMesh(rArmMesh, 'Cánh tay phải giải phẫu', 'Vươn góc ~38° để cầm đèn bão cách thân áo, giúp ánh sáng đèn chiếu rõ mặt trước nhân vật.', 'anatomy');
+
+        const rightHand = buildHand(true);
+        rightHand.position.set(-0.435, 0.995, 0.132);
+        rightHand.rotation.set(-0.35, 0.55, -0.55);
+        layers.anatomy.add(rightHand);
+
+        // Tay trái giải phẫu (xuôi xuống +X dọc thân)
+        const lArmCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.185, 1.32, 0.00),
+            new THREE.Vector3(0.245, 1.08, -0.01),
+            new THREE.Vector3(0.268, 0.84, 0.025)
+        ]);
+        const lArmMesh = new THREE.Mesh(new THREE.TubeGeometry(lArmCurve, 20, 0.044, 16, false), mats.anatomyBody);
+        registerMesh(lArmMesh, 'Cánh tay trái giải phẫu', 'Thả lỏng sát hông trái, hơi cong ở khuỷu tay cho dáng đứng tự nhiên.', 'anatomy');
+
+        const leftHand = buildHand(false);
+        leftHand.position.set(0.272, 0.805, 0.032);
+        leftHand.rotation.set(0.08, -0.25, 0.12);
+        layers.anatomy.add(leftHand);
+
+        // =========================================================================
+        // LAYER 2: ÁO SƠ MI TRẮNG & QUẦN TỐI MÀU (INNERWEAR)
+        // =========================================================================
+        const shirtGeo = createLoft([
+            { y: 1.18, rx: 0.145, rz: 0.105, cz: 0.015 },
+            { y: 1.36, rx: 0.115, rz: 0.095, cz: 0.012 },
+            { y: 1.425, rx: 0.068, rz: 0.068, cz: 0.008 }
+        ], 24);
+        registerMesh(
+            new THREE.Mesh(shirtGeo, mats.shirt),
+            'Áo sơ mi trắng cổ bẻ',
+            'Lộ nhẹ phần cổ chữ V trắng ngà bên trong cổ áo măng-tô dựng, tạo độ tương phản sáng gần khuôn mặt.',
+            'innerwear'
+        );
+
+        // Hai ve cổ sơ mi
+        [-1, 1].forEach((side) => {
+            const collarLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.048, 0.009), mats.shirt);
+            collarLeaf.position.set(side * 0.028, 1.398, 0.072);
+            collarLeaf.rotation.set(0.22, side * 0.42, side * -0.25);
+            registerMesh(collarLeaf, 'Ve cổ áo sơ mi', 'Chi tiết nhỏ giúp vùng cổ có chiều sâu nhiều lớp.', 'innerwear');
+        });
+
+        // Quần vải tối màu (nhét vào trong ống ủng ở y=0.35m)
+        [-1, 1].forEach((side) => {
+            const lx = side * 0.108;
+            const pantGeo = createLoft([
+                { y: 0.32, rx: 0.068, rz: 0.072, cx: lx, cz: 0.000 },
+                { y: 0.44, rx: 0.092, rz: 0.096, cx: lx, cz: 0.006 }, // Phồng nhẹ trên mép ủng
+                { y: 0.62, rx: 0.088, rz: 0.092, cx: lx, cz: 0.004 },
+                { y: 0.86, rx: 0.098, rz: 0.102, cx: lx * 0.88, cz: 0.000 }
+            ], 24);
+            registerMesh(
+                new THREE.Mesh(pantGeo, mats.trousers),
+                'Quần vải tối màu',
+                'Ống quần hơi phồng nhẹ ngay trên cổ ủng đi mưa (tạo nếp vải nhét vào ủng giống ảnh mẫu).',
+                'innerwear'
+            );
+        });
+
+        // =========================================================================
+        // LAYER 3: ÁO MĂNG-TÔ XANH NGỌC PHONG HÓA & THẮT LƯNG DA (TRENCH COAT)
+        // =========================================================================
+        // 3A. Thân trên áo măng-tô (Vai -> Ngực -> Eo)
+        const coatUpperGeo = createLoft([
+            { y: 0.96, rx: 0.168, rz: 0.125, cz: 0.006 }, // Eo thắt lưng
+            { y: 1.08, rx: 0.184, rz: 0.135, cz: 0.010, frontSquash: 1.06 },
+            { y: 1.24, rx: 0.214, rz: 0.140, cz: 0.010, frontSquash: 1.06 },
+            { y: 1.35, rx: 0.216, rz: 0.122, cz: 0.002 }, // Cầu vai áo
+            { y: 1.39, rx: 0.145, rz: 0.100, cz: -0.002 }
+        ], 36);
+        registerMesh(
+            new THREE.Mesh(coatUpperGeo, mats.coat),
+            'Thân áo măng-tô xanh ngọc',
+            'Chất liệu vải dày chống gió biển màu xanh ngọc phong hóa (#2c5c61). Trong Blender: dùng Solidify Modifier dày ~4mm để mép áo có độ dày thật.',
+            'coat'
+        );
+
+        // 3B. Vạt áo dưới xòe hình chữ A (có khe xẻ trước & sau)
+        function buildCoatSkirtPanel(startAngle, endAngle, name) {
+            const segsU = 18;
+            const sections = [
+                { y: 0.50, rx: 0.275, rz: 0.205, cz: -0.005 },
+                { y: 0.66, rx: 0.242, rz: 0.178, cz: 0.000 },
+                { y: 0.82, rx: 0.205, rz: 0.150, cz: 0.004 },
+                { y: 0.96, rx: 0.170, rz: 0.126, cz: 0.006 }
+            ];
+            const pos = [], uvs = [], idx = [];
+            const stride = segsU + 1;
+            for (let i = 0; i < sections.length; i++) {
+                const s = sections[i];
+                const v = i / (sections.length - 1);
+                for (let j = 0; j <= segsU; j++) {
+                    const t = j / segsU;
+                    const a = startAngle + (endAngle - startAngle) * t;
+                    // Thêm nếp gấp lượn sóng tự nhiên ở gấu áo
+                    const wave = (1 - v) * Math.sin(t * Math.PI * 5) * 0.009;
+                    pos.push(Math.cos(a) * (s.rx + wave), s.y, s.cz + Math.sin(a) * (s.rz + wave));
+                    uvs.push(t, 1 - v);
+                }
+            }
+            for (let i = 0; i < sections.length - 1; i++) {
+                for (let j = 0; j < segsU; j++) {
+                    const a = i * stride + j, b = (i + 1) * stride + j;
+                    const c = (i + 1) * stride + j + 1, d = i * stride + j + 1;
+                    idx.push(a, b, c, a, c, d);
+                }
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            return registerMesh(
+                new THREE.Mesh(geo, mats.coat),
+                name,
+                'Vạt áo dài qua gối (~0.50m), xẻ tà trước và sau để lộ quần khi di chuyển, có lớp vết bùn biển bám mờ ở mép gấu.',
+                'coat'
+            );
+        }
+        // Tà trái (từ khe trước đến khe sau bên +X) và Tà phải (từ khe sau qua -X về khe trước)
+        buildCoatSkirtPanel(-Math.PI * 0.47, Math.PI * 0.45, 'Vạt áo măng-tô bên trái');
+        buildCoatSkirtPanel(Math.PI * 0.55, Math.PI * 1.47, 'Vạt áo măng-tô bên phải');
+
+        // 3C. Cổ áo dựng cao ôm gáy (mở chữ V phía trước để lộ cổ sơ mi)
+        const collarSegs = 26;
+        const colStart = -Math.PI * 1.32;
+        const colEnd = Math.PI * 0.32;
+        const colSecs = [
+            { y: 1.36, rx: 0.112, rz: 0.098, cz: -0.002 },
+            { y: 1.42, rx: 0.124, rz: 0.106, cz: -0.008 },
+            { y: 1.475, rx: 0.138, rz: 0.116, cz: -0.014 }
+        ];
+        const cPos = [], cUv = [], cIdx = [];
+        for (let i = 0; i < colSecs.length; i++) {
+            const s = colSecs[i];
+            for (let j = 0; j <= collarSegs; j++) {
+                const t = j / collarSegs;
+                const a = colStart + (colEnd - colStart) * t;
+                cPos.push(Math.cos(a) * s.rx, s.y, s.cz + Math.sin(a) * s.rz);
+                cUv.push(t, i / (colSecs.length - 1));
+            }
+        }
+        for (let i = 0; i < colSecs.length - 1; i++) {
+            for (let j = 0; j < collarSegs; j++) {
+                const a = i * (collarSegs + 1) + j, b = (i + 1) * (collarSegs + 1) + j;
+                cIdx.push(a, b, b + 1, a, b + 1, a + 1);
+            }
+        }
+        const collarGeo = new THREE.BufferGeometry();
+        collarGeo.setAttribute('position', new THREE.Float32BufferAttribute(cPos, 3));
+        collarGeo.setAttribute('uv', new THREE.Float32BufferAttribute(cUv, 2));
+        collarGeo.setIndex(cIdx);
+        collarGeo.computeVertexNormals();
+        registerMesh(
+            new THREE.Mesh(collarGeo, mats.coat),
+            'Cổ áo măng-tô dựng cao',
+            'Đặc trưng tạo hình trinh thám đi bão: dựng cao tới ngang cằm, hơi loe ra ngoài và mở chữ V trước cổ.',
+            'coat'
+        );
+
+        // 3D. Nẹp khuy, Cúc áo & Túi ngực trái (đúng mẫu)
+        const placket = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.42, 0.012), mats.coatDark);
+        placket.position.set(0.005, 1.16, 0.138);
+        placket.rotation.x = -0.05;
+        registerMesh(placket, 'Nẹp khuy áo trước', 'Đường chia đôi thân trước kèm 4 khuy áo tối màu.', 'coat');
+
+        [1.30, 1.19, 1.08, 0.97].forEach((by) => {
+            const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.006, 14), mats.cap);
+            btn.rotation.x = Math.PI / 2;
+            btn.position.set(0.005, by, 0.145);
+            registerMesh(btn, 'Khuy áo măng-tô', 'Nút nhựa tối màu khâu dọc nẹp áo.', 'coat');
+        });
+
+        // Túi ngực trái (+X)
+        const chestPocket = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.095, 0.016), mats.coat);
+        chestPocket.position.set(0.095, 1.21, 0.132);
+        chestPocket.rotation.y = 0.25;
+        registerMesh(chestPocket, 'Túi ngực trái', 'Túi hộp có nắp gập đặt ở ngực trái theo đúng mẫu thiết kế.', 'coat');
+
+        const chestFlap = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.028, 0.020), mats.coatDark);
+        chestFlap.position.set(0.096, 1.246, 0.135);
+        chestFlap.rotation.y = 0.25;
+        registerMesh(chestFlap, 'Nắp túi ngực trái', 'Dùng Bevel nhẹ để mép vải trông mềm mại.', 'coat');
+
+        // 3E. Tay áo măng-tô (bọc ngoài cánh tay giải phẫu + cổ tay gập)
+        const rSleeveGeo = new THREE.TubeGeometry(
+            new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.185, 1.32, 0.00),
+                new THREE.Vector3(-0.305, 1.155, 0.038),
+                new THREE.Vector3(-0.395, 1.035, 0.105)
+            ]), 22, 0.064, 18, false
+        );
+        registerMesh(new THREE.Mesh(rSleeveGeo, mats.coat), 'Tay áo phải', 'Bọc rộng hơn tay thật ~2cm để tạo độ dày vải áo khoác mưa.', 'coat');
+
+        const rCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.042, 18), mats.coatDark);
+        rCuff.position.set(-0.395, 1.035, 0.105);
+        rCuff.rotation.set(0.45, 0.15, -0.68);
+        registerMesh(rCuff, 'Cổ tay áo phải', 'Có đai gập cổ tay chống gió lùa.', 'coat');
+
+        const lSleeveGeo = new THREE.TubeGeometry(
+            new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.185, 1.32, 0.00),
+                new THREE.Vector3(0.246, 1.09, -0.01),
+                new THREE.Vector3(0.266, 0.875, 0.022)
+            ]), 22, 0.064, 18, false
+        );
+        registerMesh(new THREE.Mesh(lSleeveGeo, mats.coat), 'Tay áo trái', 'Ống tay áo xuôi theo tay trái, lộ cổ tay và bàn tay.', 'coat');
+
+        const lCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.042, 18), mats.coatDark);
+        lCuff.position.set(0.266, 0.875, 0.022);
+        lCuff.rotation.set(0.14, 0, 0.10);
+        registerMesh(lCuff, 'Cổ tay áo trái', 'Gập cổ tay có độ dày rõ ràng.', 'coat');
+
+        // 3F. Thắt lưng da + Khóa đồng thau ở eo (y = 0.965m)
+        const beltGeo = createLoft([
+            { y: 0.942, rx: 0.175, rz: 0.132, cz: 0.006 },
+            { y: 0.990, rx: 0.175, rz: 0.132, cz: 0.006 }
+        ], 32, false, false);
+        registerMesh(new THREE.Mesh(beltGeo, mats.leather), 'Thắt lưng da nâu', 'Siết gọn phần eo áo măng-tô ở độ cao 0.96m giúp phân chia rõ tỷ lệ thân trên và vạt áo.', 'coat');
+
+        const buckleFrame = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.058, 0.018), mats.brass);
+        buckleFrame.position.set(-0.01, 0.966, 0.140);
+        registerMesh(buckleFrame, 'Khóa thắt lưng đồng thau', 'Kim loại đồng thau (Metallic 0.86, Roughness 0.34) đồng bộ với đèn bão.', 'coat');
+
+        // =========================================================================
+        // LAYER 4: TÓC & MŨ NỒI BÊ-RÊ (HAIR & FLAT CAP)
+        // =========================================================================
+        // Khối tóc nền ôm gáy & mai tóc
+        const hairBackGeo = createLoft([
+            { y: 1.485, rx: 0.078, rz: 0.095, cz: -0.024 },
+            { y: 1.545, rx: 0.094, rz: 0.112, cz: -0.016 },
+            { y: 1.615, rx: 0.095, rz: 0.114, cz: -0.012 }
+        ], 24);
+        registerMesh(new THREE.Mesh(hairBackGeo, mats.hair), 'Tóc nền', 'Tóc đen cắt ngắn kiểu thập niên 90, hơi xù nhẹ ở gáy.', 'headgear');
+
+        // Lọn tóc mái & tóc gáy lòa xòa dưới vành mũ
+        const strandSpecs = [
+            { x: -0.055, y: 1.602, z: 0.088, rx: 0.25, rz: 0.35, len: 0.045 },
+            { x: -0.022, y: 1.608, z: 0.098, rx: 0.22, rz: 0.12, len: 0.042 },
+            { x: 0.015, y: 1.608, z: 0.099, rx: 0.20, rz: -0.15, len: 0.046 },
+            { x: 0.052, y: 1.600, z: 0.089, rx: 0.25, rz: -0.35, len: 0.045 },
+            // Mai tóc hai bên
+            { x: -0.086, y: 1.565, z: 0.025, rx: 0.08, rz: 0.10, len: 0.048 },
+            { x: 0.086, y: 1.565, z: 0.025, rx: 0.08, rz: -0.10, len: 0.048 },
+            // Tóc gáy sau
+            { x: -0.045, y: 1.515, z: -0.102, rx: -0.32, rz: 0.25, len: 0.055 },
+            { x: 0.000, y: 1.508, z: -0.108, rx: -0.38, rz: 0.00, len: 0.058 },
+            { x: 0.045, y: 1.515, z: -0.102, rx: -0.32, rz: -0.25, len: 0.055 }
+        ];
+        strandSpecs.forEach((st) => {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.014, st.len, 8), mats.hair);
+            cone.position.set(st.x, st.y, st.z);
+            cone.rotation.set(st.rx + Math.PI, 0, st.rz);
+            registerMesh(cone, 'Lọn tóc mái & gáy', 'Trong Blender: dùng Curve Path + Taper/Bevel Object để tạo các lọn tóc mềm nhanh và nhẹ cho game.', 'headgear');
+        });
+
+        // Mũ nồi bê-rê (Flat Cap / Newsboy Cap)
+        const capCrownGeo = createLoft([
+            { y: 1.608, rx: 0.094, rz: 0.114, cz: -0.004 },
+            { y: 1.645, rx: 0.116, rz: 0.132, cz: 0.008, frontSquash: 1.08 },
+            { y: 1.690, rx: 0.104, rz: 0.122, cz: 0.005 },
+            { y: 1.716, rx: 0.058, rz: 0.072, cz: -0.002 }
+        ], 32);
+        registerMesh(
+            new THREE.Mesh(capCrownGeo, mats.cap),
+            'Mũ nồi bê-rê (Flat Cap)',
+            'Vải dạ xám than dày, hơi nghiêng nhẹ về trước. Gợi ý Blender: bắt đầu từ UV Sphere làm dẹt, kéo phần đỉnh đổ nhẹ lên lưỡi trai.',
+            'headgear'
+        );
+
+        // Lưỡi trai cong ôm trán
+        const brimShape = new THREE.Shape();
+        brimShape.absellipse(0, 0, 0.092, 0.068, 0, Math.PI, false, 0);
+        const brimGeo = new THREE.ExtrudeGeometry(brimShape, { depth: 0.009, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003 });
+        brimGeo.rotateX(Math.PI / 2 + 0.16);
+        const brimMesh = new THREE.Mesh(brimGeo, mats.cap);
+        brimMesh.position.set(0, 1.628, 0.078);
+        registerMesh(brimMesh, 'Lưỡi trai mũ', 'Che nhẹ trên chân mày, tạo bóng đổ bí ẩn đặc trưng trinh thám.', 'headgear');
+
+        // =========================================================================
+        // LAYER 5: TÚI DA ĐEO CHÉO & SỔ TAY MANH MỐI (SATCHEL & NOTEBOOK)
+        // =========================================================================
+        // Dây đeo bản dẹt vắt từ vai phải (-X) chéo qua ngực xuống hông trái (+X)
+        const strapPoints = [
+            new THREE.Vector3(0.215, 0.90, 0.03),
+            new THREE.Vector3(0.155, 1.00, 0.145),
+            new THREE.Vector3(0.035, 1.15, 0.152),
+            new THREE.Vector3(-0.088, 1.31, 0.115),
+            new THREE.Vector3(-0.125, 1.385, 0.005), // Vắt trên cầu vai phải
+            new THREE.Vector3(-0.092, 1.31, -0.118),
+            new THREE.Vector3(0.045, 1.14, -0.146),
+            new THREE.Vector3(0.165, 0.98, -0.115),
+            new THREE.Vector3(0.215, 0.90, -0.04)
+        ];
+        const strapMesh = new THREE.Mesh(createFlatStrap(strapPoints, 0.038, 0.009, 64), mats.leather);
+        registerMesh(
+            strapMesh,
+            'Dây đeo túi da chéo vai',
+            'Vắt từ vai phải sang hông trái ôm sát mặt áo măng-tô. Trong Blender: dùng Curve + Shrinkwrap Modifier bám mặt áo rồi Convert to Mesh + Solidify.',
+            'satchel'
+        );
+
+        // Thân túi da bên hông trái (+X)
+        const satchelGroup = new THREE.Group();
+        satchelGroup.position.set(0.228, 0.815, 0.015);
+        satchelGroup.rotation.set(0.05, 0.12, 0.16);
+        layers.satchel.add(satchelGroup);
+
+        const bagBody = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.195, 0.235), mats.leather);
+        bagBody.castShadow = bagBody.receiveShadow = true;
+        bagBody.userData.originalMat = bagBody.material;
+        bagBody.userData.info = {
+            title: 'Túi da trinh thám đeo hông trái',
+            desc: 'Kích thước ~24x20x8cm, chất liệu da bò cũ sờn góc. Chứa sổ tay manh mối và vật phẩm giải đố trong game.'
+        };
+        interactiveMeshes.push(bagBody);
+        satchelGroup.add(bagBody);
+
+        // Nắp túi gập phủ mặt ngoài (+X)
+        const bagFlap = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.125, 0.244), mats.leather);
+        bagFlap.position.set(0.008, 0.042, 0);
+        bagFlap.rotation.z = -0.05;
+        bagFlap.castShadow = bagFlap.receiveShadow = true;
+        bagFlap.userData.originalMat = bagFlap.material;
+        bagFlap.userData.info = { title: 'Nắp túi da', desc: 'Dùng Bevel Modifier + Sculpt nhẹ các nếp da mềm ở góc túi.' };
+        interactiveMeshes.push(bagFlap);
+        satchelGroup.add(bagFlap);
+
+        // Khóa đồng cài túi
+        const bagBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.036, 0.028), mats.brass);
+        bagBuckle.position.set(0.052, -0.018, 0);
+        bagBuckle.userData.originalMat = bagBuckle.material;
+        bagBuckle.userData.info = { title: 'Khóa cài túi đồng thau', desc: 'Chi tiết nhỏ giúp túi nhìn sắc nét ở góc cận.' };
+        interactiveMeshes.push(bagBuckle);
+        satchelGroup.add(bagBuckle);
+
+        // Cuốn Sổ Tay Manh Mối thò lên từ miệng túi
+        const nbCover = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.11, 0.085), mats.notebookCover);
+        nbCover.position.set(-0.016, 0.108, 0.045);
+        nbCover.rotation.set(0.18, 0, 0.14);
+        nbCover.userData.originalMat = nbCover.material;
+        nbCover.userData.info = {
+            title: 'Sổ tay manh mối (Clue Notebook)',
+            desc: 'Gắn trực tiếp cơ chế Sổ Tay trong Hải Đăng Đêm Xám lên nhân vật, thò mép giấy trắng ở miệng túi da.'
+        };
+        interactiveMeshes.push(nbCover);
+        satchelGroup.add(nbCover);
+
+        const nbPages = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.106, 0.082), mats.paper);
+        nbPages.position.set(-0.012, 0.112, 0.046);
+        nbPages.rotation.set(0.18, 0, 0.14);
+        nbPages.userData.originalMat = nbPages.material;
+        nbPages.userData.info = { title: 'Trang giấy sổ tay', desc: 'Tạo điểm nhấn sáng nổi bật trên nền túi da nâu tối.' };
+        interactiveMeshes.push(nbPages);
+        satchelGroup.add(nbPages);
+
+        // =========================================================================
+        // LAYER 6: ĐÈN BÃO ĐỒNG THAU PHÁT SÁNG (STORM LANTERN - TAY PHẢI)
+        // =========================================================================
+        const lanternGroup = new THREE.Group();
+        lanternGroup.position.set(-0.445, 0.725, 0.145); // Treo đúng dưới bàn tay phải (-0.435, 0.995, 0.132)
+        layers.lantern.add(lanternGroup);
+
+        // Đế bình dầu đồng thau (LatheGeometry chuẩn đèn bão cổ)
+        const baseProfile = [
+            new THREE.Vector2(0.00, 0.00),
+            new THREE.Vector2(0.078, 0.00),
+            new THREE.Vector2(0.082, 0.015),
+            new THREE.Vector2(0.072, 0.032),
+            new THREE.Vector2(0.068, 0.065),
+            new THREE.Vector2(0.052, 0.082),
+            new THREE.Vector2(0.046, 0.095)
+        ];
+        const lBase = new THREE.Mesh(new THREE.LatheGeometry(baseProfile, 24), mats.brass);
+        lBase.position.y = -0.14;
+        lanternGroup.add(lBase);
+
+        // Bóng kính phồng phát sáng vàng ấm
+        const glassProfile = [
+            new THREE.Vector2(0.044, 0.00),
+            new THREE.Vector2(0.056, 0.035),
+            new THREE.Vector2(0.060, 0.070),
+            new THREE.Vector2(0.052, 0.110),
+            new THREE.Vector2(0.040, 0.135)
+        ];
+        const lGlass = new THREE.Mesh(new THREE.LatheGeometry(glassProfile, 24), mats.lanternGlass);
+        lGlass.position.y = -0.045;
+        lanternGroup.add(lGlass);
+
+        // Nắp chóp & ống khói đồng thau phía trên
+        const capProfile = [
+            new THREE.Vector2(0.042, 0.00),
+            new THREE.Vector2(0.066, 0.012),
+            new THREE.Vector2(0.050, 0.035),
+            new THREE.Vector2(0.032, 0.055),
+            new THREE.Vector2(0.038, 0.070),
+            new THREE.Vector2(0.022, 0.082),
+            new THREE.Vector2(0.000, 0.086)
+        ];
+        const lTop = new THREE.Mesh(new THREE.LatheGeometry(capProfile, 24), mats.brass);
+        lTop.position.y = 0.090;
+        lanternGroup.add(lTop);
+
+        // Hai ống dẫn khí uốn cong hai bên thân đèn (đặc trưng đèn bão cổ)
+        [-1, 1].forEach((side) => {
+            const tubeCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(side * 0.064, -0.08, 0),
+                new THREE.Vector3(side * 0.095, -0.02, 0),
+                new THREE.Vector3(side * 0.092, 0.08, 0),
+                new THREE.Vector3(side * 0.046, 0.145, 0)
+            ]);
+            const sideTube = new THREE.Mesh(new THREE.TubeGeometry(tubeCurve, 20, 0.0075, 10, false), mats.brass);
+            lanternGroup.add(sideTube);
+        });
+
+        // Khung dây đồng bảo vệ bóng kính
+        for (let k = 0; k < 4; k++) {
+            const ang = (k / 4) * Math.PI * 2 + Math.PI / 4;
+            const gx = Math.cos(ang) * 0.064, gz = Math.sin(ang) * 0.064;
+            const wireBar = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.14, 6), mats.brass);
+            wireBar.position.set(gx, 0.022, gz);
+            lanternGroup.add(wireBar);
+        }
+
+        // Quai xách vòng lên tới đúng lòng bàn tay phải
+        const handleCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.075, 0.105, 0),
+            new THREE.Vector3(-0.072, 0.215, 0),
+            new THREE.Vector3(0.000, 0.258, 0),
+            new THREE.Vector3(0.072, 0.215, 0),
+            new THREE.Vector3(0.075, 0.105, 0)
+        ]);
+        const lHandle = new THREE.Mesh(new THREE.TubeGeometry(handleCurve, 24, 0.0042, 8, false), mats.brass);
+        lanternGroup.add(lHandle);
+
+        lanternGroup.traverse((child) => {
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+                child.userData.originalMat = child.material;
+                child.userData.info = {
+                    title: 'Đèn bão đồng thau (Storm Lantern)',
+                    desc: 'Tổng cao ~38cm (tính cả quai). Trong Blender: dựng phần đế, bóng kính và chóp bằng Screw Modifier từ đường viền 2D, 2 ống khí bên hông dùng Curve Path + Bevel.'
+                };
+                interactiveMeshes.push(child);
+            }
+        });
+
+        // Nguồn sáng PointLight phát ra từ tim đèn
+        const lanternLight = new THREE.PointLight(0xffa938, 3.2, 3.8, 1.6);
+        lanternLight.position.set(0, 0.02, 0);
+        lanternGroup.add(lanternLight);
+
+        // =========================================================================
+        // LAYER 7: ỦNG CAO SU ĐI MƯA LẤM BÙN (RAIN BOOTS)
+        // =========================================================================
+        [-1, 1].forEach((side) => {
+            const bx = side * 0.108;
+            // Cổ ủng hơi loe trên bắp chân
+            const shaftGeo = createLoft([
+                { y: 0.08, rx: 0.056, rz: 0.062, cx: bx, cz: -0.005 },
+                { y: 0.22, rx: 0.068, rz: 0.074, cx: bx, cz: -0.008 },
+                { y: 0.36, rx: 0.076, rz: 0.080, cx: bx, cz: -0.004 },
+                { y: 0.375, rx: 0.080, rz: 0.084, cx: bx, cz: -0.004 } // Viền mép cổ ủng
+            ], 24);
+            registerMesh(
+                new THREE.Mesh(shaftGeo, mats.boots),
+                side < 0 ? 'Ủng đi mưa phải' : 'Ủng đi mưa trái',
+                'Cao tới ~0.37m (dưới gối), cao su tối màu ánh xanh rêu, dính lớp bùn đất phong hóa gần mũi và đế ủng.',
+                'boots'
+            );
+
+            // Mũi bàn chân ủng bo tròn
+            const footGeo = createLoft([
+                { y: 0.018, rx: 0.056, rz: 0.118, cx: bx, cz: 0.045, frontSquash: 1.05 },
+                { y: 0.058, rx: 0.054, rz: 0.112, cx: bx, cz: 0.040, frontSquash: 0.96 },
+                { y: 0.095, rx: 0.052, rz: 0.075, cx: bx, cz: 0.010 }
+            ], 24);
+            registerMesh(new THREE.Mesh(footGeo, mats.boots), 'Mũi ủng cao su', 'Mũi ủng hơi hếch nhẹ và bo tròn dày dặn.', 'boots');
+
+            // Đế ủng dày chống trượt
+            const soleGeo = createLoft([
+                { y: 0.000, rx: 0.058, rz: 0.122, cx: bx, cz: 0.046 },
+                { y: 0.020, rx: 0.059, rz: 0.123, cx: bx, cz: 0.046 }
+            ], 24);
+            registerMesh(new THREE.Mesh(soleGeo, mats.sole), 'Đế ủng chống trượt', 'Cao ~2cm giúp nhân vật đứng vững trên lưới sàn Y = 0.', 'boots');
+        });
+
+        // ==================== POLY COUNT STATS ====================
+        let totalTris = 0;
+        characterRoot.traverse((obj) => {
+            if (obj.isMesh && obj.geometry) {
+                const idx = obj.geometry.index;
+                totalTris += idx ? idx.count / 3 : obj.geometry.attributes.position.count / 3;
+            }
+        });
+        document.getElementById('polyStats').textContent = `Tổng lưới: ${Math.round(totalTris).toLocaleString()} tam giác • 7 lớp bóc tách`;
+
+        // ==================== INTERACTION: SHADING, LAYERS, CAMERAS, RAYCAST ====================
+        function setShading(mode) {
+            ['modePBR', 'modeClay', 'modeWire'].forEach((id) => document.getElementById(id).classList.remove('active'));
+            if (mode === 'pbr') document.getElementById('modePBR').classList.add('active');
+            if (mode === 'clay') document.getElementById('modeClay').classList.add('active');
+            if (mode === 'wire') document.getElementById('modeWire').classList.add('active');
+
+            characterRoot.traverse((obj) => {
+                if (!obj.isMesh || !obj.userData.originalMat) return;
+                if (mode === 'pbr') obj.material = obj.userData.originalMat;
+                else if (mode === 'clay') obj.material = clayMat;
+                else obj.material = wireMat;
+            });
+        }
+        document.getElementById('modePBR').onclick = () => setShading('pbr');
+        document.getElementById('modeClay').onclick = () => setShading('clay');
+        document.getElementById('modeWire').onclick = () => setShading('wire');
+
+        // Lantern brightness slider
+        const lanternSlider = document.getElementById('lanternSlider');
+        let baseLanternFactor = 1.0;
+        lanternSlider.oninput = (e) => {
+            baseLanternFactor = Number(e.target.value) / 100;
+            document.getElementById('lanternVal').textContent = `${e.target.value}%`;
+            mats.lanternGlass.emissiveIntensity = 2.8 * baseLanternFactor;
+        };
+
+        // Layer toggles
+        const layerCheckboxes = document.querySelectorAll('input[data-layer]');
+        layerCheckboxes.forEach((cb) => {
+            cb.onchange = () => { layers[cb.dataset.layer].visible = cb.checked; };
+        });
+
+        document.getElementById('btnOnlyAnatomy').onclick = () => {
+            layerCheckboxes.forEach((cb) => {
+                const show = cb.dataset.layer === 'anatomy';
+                cb.checked = show;
+                layers[cb.dataset.layer].visible = show;
+            });
+        };
+        document.getElementById('btnShowAll').onclick = () => {
+            layerCheckboxes.forEach((cb) => {
+                cb.checked = true;
+                layers[cb.dataset.layer].visible = true;
+            });
+        };
+
+        document.getElementById('toggleGrid').onchange = (e) => { helpersGroup.visible = e.target.checked; };
+        document.getElementById('toggleRuler').onchange = (e) => { rulerGroup.visible = e.target.checked; };
+
+        // Camera Presets
+        const camPresets = {
+            front: { pos: [0.00, 1.08, 2.75], target: [0.00, 0.94, 0.00] },
+            threeQuarter: { pos: [0.65, 1.18, 2.75], target: [0.00, 0.94, 0.00] },
+            sideRight: { pos: [-2.65, 1.05, 0.15], target: [-0.12, 0.92, 0.05] },
+            sideLeft: { pos: [2.65, 1.05, 0.15], target: [0.10, 0.92, 0.02] },
+            back: { pos: [0.00, 1.12, -2.75], target: [0.00, 0.94, 0.00] },
+            face: { pos: [0.22, 1.58, 0.82], target: [0.00, 1.54, 0.02] },
+            lantern: { pos: [-0.95, 0.85, 0.85], target: [-0.42, 0.78, 0.14] },
+            boots: { pos: [0.45, 0.38, 1.15], target: [0.00, 0.25, 0.04] }
+        };
+
+        let targetCamPos = null, targetLookAt = null;
+        document.querySelectorAll('button[data-cam]').forEach((btn) => {
+            btn.onclick = () => {
+                document.querySelectorAll('button[data-cam]').forEach((b) => b.classList.remove('active'));
+                btn.classList.add('active');
+                const p = camPresets[btn.dataset.cam];
+                targetCamPos = new THREE.Vector3(...p.pos);
+                targetLookAt = new THREE.Vector3(...p.target);
+            };
+        });
+
+        document.getElementById('btnResetCam').onclick = () => {
+            targetCamPos = new THREE.Vector3(...camPresets.threeQuarter.pos);
+            targetLookAt = new THREE.Vector3(...camPresets.threeQuarter.target);
+        };
+
+        let autoSpin = false;
+        const btnSpin = document.getElementById('btnAutoSpin');
+        btnSpin.onclick = () => {
+            autoSpin = !autoSpin;
+            btnSpin.textContent = autoSpin ? 'Tự xoay: Bật' : 'Tự xoay: Tắt';
+            btnSpin.classList.toggle('active', autoSpin);
+        };
+
+        // Raycast click to inspect body part
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let downX = 0, downY = 0;
+
+        renderer.domElement.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; targetCamPos = null; });
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const visibleTargets = interactiveMeshes.filter((m) => {
+                let p = m;
+                while (p) { if (!p.visible) return false; p = p.parent; }
+                return true;
+            });
+            const hits = raycaster.intersectObjects(visibleTargets, false);
+            if (hits.length > 0 && hits[0].object.userData.info) {
+                const { title, desc } = hits[0].object.userData.info;
+                document.getElementById('inspectorBox').innerHTML = `<strong>${title}</strong>${desc}`;
+            }
+        });
+
+        // Export visible character layers as .GLB for Blender
+        document.getElementById('btnExportGLB').onclick = () => {
+            const exporter = new GLTFExporter();
+            exporter.parse(
+                characterRoot,
+                (result) => {
+                    const blob = new Blob([result], { type: 'model/gltf-binary' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'minh_hai_dang_dem_xam_v2.glb';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                },
+                (err) => alert('Lỗi xuất file GLB: ' + err),
+                { binary: true, onlyVisible: true }
+            );
+        };
+
+        // ==================== ANIMATION LOOP ====================
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+
+            // Hiệu ứng lửa đèn bão lập lòe nhẹ
+            lanternLight.intensity = (3.1 + Math.sin(t * 7.5) * 0.22 + Math.cos(t * 13.0) * 0.12) * baseLanternFactor;
+
+            if (autoSpin) {
+                characterRoot.rotation.y += 0.008;
+            }
+            if (targetCamPos && targetLookAt) {
+                camera.position.lerp(targetCamPos, 0.1);
+                controls.target.lerp(targetLookAt, 0.1);
+                if (camera.position.distanceTo(targetCamPos) < 0.015) {
+                    targetCamPos = null;
+                    targetLookAt = null;
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+
+</html>

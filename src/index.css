@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-obsidian: #0b1220;
+    --bg-panel: #121c2e;
+    --gold-bright: #f4c661;
+    --gold-mid: #d6a244;
+    --gold-dim: #7f6434;
+    --cyan-glow: #4ce7ca;
+    --text-ivory: #f7eedc;
+    --text-slate: #9eb2cc;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    background-color: #0b1220;
+    color: #e9f0fa;
+  }
+}
+
+.font-display {
+  font-family: 'Newsreader', Georgia, serif;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer components {
+  /* Ornate double-gold-bordered midnight-slate HUD & modal frame (placed in @layer components so Tailwind utilities like `fixed` override `position: relative`) */
+  .gilded-panel {
+    position: relative;
+    background: linear-gradient(180deg, rgba(18, 29, 48, 0.94) 0%, rgba(11, 18, 32, 0.96) 100%);
+    border: 1px solid rgba(217, 173, 91, 0.72);
+    border-radius: 6px;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 229, 166, 0.14),
+      inset 0 1px 0 rgba(255, 232, 178, 0.28),
+      0 14px 36px rgba(3, 8, 18, 0.65);
+  }
+
+  .gilded-panel::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(217, 173, 91, 0.2);
+    border-radius: 3px;
+    pointer-events: none;
+  }
+
+  /* Recessed mission callout banner inside the HUD */
+  .gilded-callout {
+    background: linear-gradient(180deg, rgba(35, 34, 34, 0.88) 0%, rgba(22, 26, 38, 0.92) 100%);
+    border: 1px solid rgba(224, 176, 84, 0.45);
+    border-radius: 5px;
+    box-shadow: inset 0 1px 0 rgba(255, 226, 155, 0.12);
+  }
+
+  /* Subtle dark-slate card inside drawers & modals */
+  .gilded-card {
+    background: linear-gradient(180deg, rgba(20, 31, 50, 0.92) 0%, rgba(13, 21, 36, 0.95) 100%);
+    border: 1px solid rgba(110, 134, 168, 0.4);
+    border-radius: 5px;
+  }
+
+  /* Brushed gold primary CTA button */
+  .gilded-btn-primary {
+    background: linear-gradient(180deg, #f5cb6a 0%, #d49630 100%);
+    color: #0e1624;
+    border: 1px solid #ffe49c;
+    border-radius: 5px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 248, 224, 0.55),
+      0 4px 14px rgba(212, 150, 48, 0.28);
+    transition: filter 150ms ease, transform 120ms ease;
+  }
+
+  .gilded-btn-primary:hover {
+    filter: brightness(1.08);
+  }
+
+  .gilded-btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  /* Beveled dark-slate directional / action button */
+  .gilded-btn-dark {
+    background: linear-gradient(180deg, rgba(28, 41, 65, 0.94) 0%, rgba(15, 23, 38, 0.96) 100%);
+    color: #edf4ff;
+    border: 1px solid rgba(126, 154, 192, 0.52);
+    border-radius: 5px;
+    box-shadow:
+      inset 0 1px 0 rgba(210, 228, 255, 0.16),
+      0 4px 12px rgba(4, 9, 18, 0.5);
+    transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+  }
+
+  .gilded-btn-dark:hover {
+    border-color: rgba(235, 188, 96, 0.85);
+    color: #fff2ce;
+  }
+
+  .gilded-btn-dark:active {
+    background: linear-gradient(180deg, #f5cb6a 0%, #d49630 100%);
+    color: #0e1624;
+    border-color: #ffe49c;
+  }
+
+  .gilded-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(217, 173, 91, 0.55), transparent);
+  }
+}
+
+/* Sleek dark-gold scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(11, 18, 32, 0.85);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 168, 84, 0.58);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 198, 97, 0.85);
+}
